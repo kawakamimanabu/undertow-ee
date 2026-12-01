@@ -86,12 +86,10 @@ public class ExecutorPerServletTestCase {
 
             final List<Future<?>> futures = new ArrayList<>();
             for (int i = 0; i < NUM_THREADS; ++i) {
-                futures.add(executor.submit(new Runnable() {
-                    @Override
-                    public void run() {
+                futures.add(executor.submit(() -> {
                         TestHttpClient client = new TestHttpClient();
                         try {
-                            for (int i = 0; i < NUM_REQUESTS; ++i) {
+                            for (int j = 0; j < NUM_REQUESTS; ++j) {
                                 HttpGet get = new HttpGet(DefaultServer.getDefaultServerURL() + "/servletContext" + path);
                                 HttpResponse result = client.execute(get);
                                 Assert.assertEquals(StatusCodes.OK, result.getStatusLine().getStatusCode());
@@ -102,8 +100,8 @@ public class ExecutorPerServletTestCase {
                         } finally {
                             client.getConnectionManager().shutdown();
                         }
-                    }
                 }));
+
             }
             for (Future<?> future : futures) {
                 future.get();
