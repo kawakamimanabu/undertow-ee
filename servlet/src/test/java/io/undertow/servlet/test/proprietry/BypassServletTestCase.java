@@ -70,21 +70,7 @@ public class BypassServletTestCase {
                                 .addInitParam(MessageServlet.MESSAGE, "This is a servlet")
                 )
                 .addListener(new ListenerInfo(TestListener.class))
-                .addInitialHandlerChainWrapper(new HandlerWrapper() {
-                    @Override
-                    public HttpHandler wrap(final HttpHandler handler) {
-                        return new HttpHandler() {
-                            @Override
-                            public void handleRequest(final HttpServerExchange exchange) throws Exception {
-                                if (exchange.getRelativePath().equals("/async")) {
-                                    exchange.getResponseSender().send("This is not a servlet", IoCallback.END_EXCHANGE);
-                                } else {
-                                    handler.handleRequest(exchange);
-                                }
-                            }
-                        };
-                    }
-                });
+                .addInitialHandlerChainWrapper(new BypassServletHandlerWrapper());
 
         DeploymentManager manager = container.addDeployment(builder);
         manager.deploy();
@@ -123,6 +109,19 @@ public class BypassServletTestCase {
             Assert.assertArrayEquals(new String[0], TestListener.results().toArray());
         } finally {
             client.getConnectionManager().shutdown();
+        }
+    }
+
+    private static class BypassServletHandlerWrapper implements HandlerWrapper {
+        @Override
+        public HttpHandler wrap(final HttpHandler handler) {
+            return (HttpServerExchange exchange) -> {
+                        if (exchange.getRelativePath().equals("/async")) {
+                            exchange.getResponseSender().send("This is not a servlet", IoCallback.END_EXCHANGE);
+                        } else {
+                            handler.handleRequest(exchange);
+                        }
+                    };
         }
     }
 }

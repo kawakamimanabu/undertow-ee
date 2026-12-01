@@ -61,34 +61,7 @@ public class ExchangeCompletionTestCase {
                                 .addInitParam(IgnoresRequestAndSetsAttributeServlet.ATTRIBUTE_KEY, AN_ATTRIBUTE)
                                 .addInitParam(IgnoresRequestAndSetsAttributeServlet.ATTRIBUTE_VALUE, A_VALUE)
                                 .setAsyncSupported(true))
-                .addInitialHandlerChainWrapper(new HandlerWrapper() {
-                    @Override
-                    public HttpHandler wrap(final HttpHandler handler) {
-                        return new HttpHandler() {
-                            @Override
-                            public void handleRequest(final HttpServerExchange exchange) throws Exception {
-                                exchange.addExchangeCompleteListener(new ExchangeCompletionListener() {
-                                    @Override
-                                    public void exchangeEvent(HttpServerExchange exchange, NextListener nextListener) {
-                                        ServletRequestContext context = exchange.getAttachment(ServletRequestContext.ATTACHMENT_KEY);
-
-                                        if (context != null) {
-                                            Object result = context.getServletRequest().getAttribute(AN_ATTRIBUTE);
-
-                                            if (result instanceof String) {
-                                                completedExchangeAttributes.add((String) result);
-                                            }
-                                        }
-
-                                        nextListener.proceed();
-                                    }
-                                });
-
-                                handler.handleRequest(exchange);
-                            }
-                        };
-                    }
-                });
+                .addInitialHandlerChainWrapper(new ExchangeCompletionHandlerWrapper());
 
         DeploymentManager manager = container.addDeployment(builder);
         manager.deploy();
@@ -128,4 +101,28 @@ public class ExchangeCompletionTestCase {
         }
     }
 
+    private static class ExchangeCompletionHandlerWrapper implements HandlerWrapper {
+        @Override
+        public HttpHandler wrap(final HttpHandler handler) {
+            return (exchange) -> {
+                    exchange.addExchangeCompleteListener(new ExchangeCompletionListener() {
+                        @Override
+                        public void exchangeEvent(HttpServerExchange exchange, NextListener nextListener) {
+                            ServletRequestContext context = exchange.getAttachment(ServletRequestContext.ATTACHMENT_KEY);
+
+                            if (context != null) {
+                                Object result = context.getServletRequest().getAttribute(AN_ATTRIBUTE);
+
+                                if (result instanceof String) {
+                                    completedExchangeAttributes.add((String) result);
+                                }
+                            }
+
+                            nextListener.proceed();
+                        }
+                    });
+                    handler.handleRequest(exchange);
+            };
+        }
+    }
 }

@@ -58,11 +58,8 @@ public class OnCompleteServlet extends HttpServlet {
                 QUEUE.add("onStartAsync");
             }
         });
-        Thread thread = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                ctx.dispatch("/message");
-            }
+        Thread thread = new Thread(() -> {
+            ctx.dispatch("/message");
         });
         thread.start();
     }

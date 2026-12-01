@@ -74,14 +74,7 @@ public class SimpleAsyncTestCase {
 
     @BeforeClass
     public static void setup() throws ServletException {
-        DeploymentUtils.setupServlet(new ServletExtension() {
-            @Override
-            public void handleDeployment(DeploymentInfo deploymentInfo, ServletContext servletContext) {
-                deploymentInfo.setServletStackTraces(ServletStackTraces.NONE);
-                deploymentInfo.addErrorPages(new ErrorPage("/500", StatusCodes.INTERNAL_SERVER_ERROR));
-                deploymentInfo.addThreadSetupAction(new SimpleDateThreadSetupHandler());
-            }
-        },
+        DeploymentUtils.setupServlet(new SimpleAsyncServletExtension(),
                 servlet("messageServlet", MessageServlet.class)
                         .addInitParam(MessageServlet.MESSAGE, HELLO_WORLD)
                         .setAsyncSupported(true)
@@ -316,6 +309,15 @@ public class SimpleAsyncTestCase {
             Assert.assertEquals("wrapped: param1='v13,v14,v11,v12'", response);
         } finally {
             client.getConnectionManager().shutdown();
+        }
+    }
+
+    private static class SimpleAsyncServletExtension implements ServletExtension {
+        @Override
+        public void handleDeployment(DeploymentInfo deploymentInfo, ServletContext servletContext) {
+            deploymentInfo.setServletStackTraces(ServletStackTraces.NONE);
+            deploymentInfo.addErrorPages(new ErrorPage("/500", StatusCodes.INTERNAL_SERVER_ERROR));
+            deploymentInfo.addThreadSetupAction(new SimpleDateThreadSetupHandler());
         }
     }
 }
