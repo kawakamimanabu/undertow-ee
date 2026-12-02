@@ -259,9 +259,7 @@ public abstract class AbstractServletInputStreamTestCase {
         byte[] messageBytes = message.getBytes();
         try {
             ExecutorService executorService = Executors.newFixedThreadPool(concurrency);
-            Callable task = new Callable<Void>() {
-                @Override
-                public Void call() throws Exception {
+            Callable task = () -> {
                     String uri = getBaseUrl() + "/servletContext/" + url;
                     HttpPost post = new HttpPost(uri);
                     if (preamble && !message.isEmpty()) {
@@ -283,8 +281,7 @@ public abstract class AbstractServletInputStreamTestCase {
                         result.close();
                     }
                     return null;
-                }
-            };
+                };
             List<Future<?>> results = new ArrayList<>();
             for (int i = 0; i < concurrency * 5; i++) {
                 Future<?> future = executorService.submit(task);
